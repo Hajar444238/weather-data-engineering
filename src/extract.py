@@ -1,8 +1,12 @@
+
 import json
 import requests
+
 from src.config import API_URL, RAW_DIR, VILLES, FORECAST_DAYS
 
+
 def extraire_ville(nom, lat, lon):
+
     params = {
         "latitude": lat,
         "longitude": lon,
@@ -16,26 +20,27 @@ def extraire_ville(nom, lat, lon):
             params=params,
             timeout=10,
         )
-    except requests.exceptions.RequestException:
-        return None
 
-    if response.status_code == 200:
+        response.raise_for_status()
+
         return response.json()
 
-    return None
+    except requests.exceptions.RequestException as e:
+        raise RuntimeError(
+            f"Erreur lors de l'extraction de {nom}"
+        ) from e
 
 
 def extraire_toutes_les_villes():
-    for nom, (lat, lon) in VILLES.items():
-        data = extraire_ville(nom, lat, lon)
 
-        if data is None:
-            continue
+    for nom, (lat, lon) in VILLES.items():
+
+        data = extraire_ville(nom, lat, lon)
 
         chemin = RAW_DIR / f"{nom}_meteo.json"
 
         with open(chemin, "w", encoding="utf-8") as fichier:
-            json.dump( 
+            json.dump(
                 data,
                 fichier,
                 indent=4,

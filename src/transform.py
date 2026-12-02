@@ -9,7 +9,7 @@ REGIONS = {
 }
 
 def periode(h):
-    if h < 6:
+    if h < 6 or h >= 22:
         return "nuit"
     elif h < 12:
         return "matin"
