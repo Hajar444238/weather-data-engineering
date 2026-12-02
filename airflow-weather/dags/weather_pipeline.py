@@ -3,11 +3,12 @@ from datetime import datetime, timedelta
 
 import pandas as pd
 
-from airflow import DAG
-from airflow.operators.python import PythonOperator
+from airflow.sdk import DAG
+from airflow.providers.standard.operators.python import PythonOperator
 
 from src.extract import extraire_toutes_les_villes
 from src.transform import transformer
+from src.quality import verifier_qualite
 from src.load import (
     charger_parquet,
     charger_postgres,
@@ -29,6 +30,21 @@ def transformer_et_sauvegarder():
 
     # Sauvegarder le DataFrame en Parquet
     charger_parquet(df)
+
+# --------------------------------
+# 2. Fonction de contrôle qualité
+# --------------------------------
+
+def controle_qualite():
+    chemin = PROCESSED_DIR / "meteo.parquet"
+    df = pd.read_parquet(chemin)
+
+    erreurs = verifier_qualite(df)
+
+    if erreurs:
+        raise ValueError(
+            "Échec du contrôle qualité : " + "; ".join(erreurs)
+        )
 
 
 # --------------------------------
@@ -96,6 +112,12 @@ with DAG(
         task_id="transformation",
         python_callable=transformer_et_sauvegarder,
     )
+    # Tache 2.1 : Controle Qualite
+    controle_qualite_task = PythonOperator( 
+        
+        task_id="controle_qualite",
+        python_callable=controle_qualite,
+    )
 
     # Tache 3 : Chargement PostgreSQL
     chargement_postgres = PythonOperator(
@@ -114,7 +136,9 @@ with DAG(
 
     extraction >> transformation
 
-    transformation >> [
+    transformation >> controle_qualite_task
+
+    controle_qualite_task >> [
         chargement_postgres,
         chargement_csv
     ]

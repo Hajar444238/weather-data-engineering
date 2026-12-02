@@ -15,6 +15,10 @@ x-airflow-common: &airflow-common
     # Python : accès aux modules du projet météo
     PYTHONPATH: /opt/airflow
 
+    # Connexion à la base PostgreSQL du projet météo
+    DB_HOST: host.docker.internal
+    DB_PORT: "5434"
+
     # Airflow Executor
     AIRFLOW__CORE__EXECUTOR: CeleryExecutor
 
@@ -46,7 +50,7 @@ x-airflow-common: &airflow-common
     # Custom Airflow configuration
     AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
 
-    # Additional Python dependencies (temporary local setup)
+    # Additional Python dependencies
     _PIP_ADDITIONAL_REQUIREMENTS: 'pandas requests python-dotenv sqlalchemy psycopg2-binary pyarrow'
 
   volumes:
@@ -58,8 +62,8 @@ x-airflow-common: &airflow-common
     - ./plugins:/opt/airflow/plugins
 
     # Weather project folders
-   - ../src:/opt/airflow/src:ro
-   - ../data:/opt/airflow/data
+    - ../src:/opt/airflow/src:ro
+    - ../data:/opt/airflow/data
 
   user: "${AIRFLOW_UID:-50000}:0"
 
@@ -263,11 +267,8 @@ services:
       <<: *airflow-common-env
 
       _AIRFLOW_DB_MIGRATE: 'true'
-
       _AIRFLOW_WWW_USER_CREATE: 'true'
-
       _AIRFLOW_WWW_USER_USERNAME: ${_AIRFLOW_WWW_USER_USERNAME:-airflow}
-
       _AIRFLOW_WWW_USER_PASSWORD: ${_AIRFLOW_WWW_USER_PASSWORD:-airflow}
 
     user: "0:0"
